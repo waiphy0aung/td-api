@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum DrawSession {
+  MORNING
+  AFTERNOON
+}
+
+enum BetStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  SETTLED
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  BET_DEDUCTION
+  BET_REFUND
+  WINNING_CREDIT
+  ADMIN_ADJUSTMENT
+}
+
+enum TransactionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String?        @unique
+  phone        String?        @unique
+  passwordHash String
+  name         String
+  role         Role           @default(USER)
+  createdAt    DateTime       @default(now())
+  
+  refreshTokens RefreshToken[]
+  betBatches    BetBatch[]
+  devices       Device[]
+  wallet        Wallet?
+  reviewedTransactions WalletTransaction[] @relation("ReviewedTransactions")
+  
+  @@index([email])
+  @@index([phone])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Draw {
+  id          String      @id @default(cuid())
+  date        DateTime    @db.Date
+  session     DrawSession
+  twoD        String?     @db.Char(2)
+  threeD      String?     @db.Char(3)
+  source      String?
+  publishedAt DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  @@unique([date, session])
+  @@index([date, session])
+  @@index([publishedAt])
+}
+
+model BetBatch {
+  id        String    @id @default(cuid())
+  userId    String
+  session   DrawSession
+  status    BetStatus @default(PENDING)
+  total     Int
+  createdAt DateTime  @default(now())
+  
+  walletTransactionId String?
+  
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items BetItem[]
+  walletTransaction WalletTransaction? @relation(fields: [walletTransactionId], references: [id])
+  
+  @@index([userId, createdAt])
+  @@index([session, createdAt])
+}
+
+model BetItem {
+  id        String   @id @default(cuid())
+  batchId   String
+  number    String   @db.Char(2)
+  amount    Int
+  createdAt DateTime @default(now())
+  
+  batch BetBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  
+  @@index([batchId])
+}
+
+model Device {
+  id        String   @id @default(cuid())
+  userId    String?
+  platform  String
+  pushToken String   @unique
+  createdAt DateTime @default(now())
+  
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  @@index([userId])
+  @@index([pushToken])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  event     String
+  payload   Json
+  createdAt DateTime @default(now())
+  
+  @@index([event, createdAt])
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  balance   Int      @default(0)
+  
+  // Cryptographic fields
+  lastTransactionHash String?
+  balanceChecksum     String
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions WalletTransaction[]
+  
+  @@index([userId])
+}
+
+model WalletTransaction {
+  id          String            @id @default(cuid())
+  walletId    String
+  type        TransactionType
+  amount      Int
+  balanceBefore Int
+  balanceAfter  Int
+  status      TransactionStatus @default(PENDING)
+  
+  // Cryptographic fields
+  nonce       String   @unique
+  hash        String
+  previousHash String
+  signature   String
+  
+  // Payment details
+  paymentMethod String?
+  receiptUrl    String?
+  bankDetailsEncrypted String?
+  
+  // Admin review
+  reviewedBy    String?
+  reviewedAt    DateTime?
+  rejectionReason String?
+  
+  // Telegram integration
+  telegramChatId String?
+  telegramMessageId String?
+  
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  wallet   Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  reviewer User? @relation("ReviewedTransactions", fields: [reviewedBy], references: [id])
+  betBatches BetBatch[]
+  
+  @@index([walletId, createdAt])
+  @@index([status, createdAt])
+  @@index([reviewedBy])
+  @@index([hash])
+  @@index([nonce])
+}
+
+model CryptoKey {
+  id        String   @id @default(cuid())
+  purpose   String   @unique
+  publicKey String?
+  privateKeyEncrypted String
+  algorithm String
+  createdAt DateTime @default(now())
+  rotatedAt DateTime?
+  active    Boolean  @default(true)
+  
+  @@index([purpose, active])
+}

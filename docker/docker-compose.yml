@@ -1,0 +1,74 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: lottery-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lottery_db
+      POSTGRES_USER: lottery
+      POSTGRES_PASSWORD: lottery123
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U lottery']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: lottery-redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    container_name: lottery-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - '4000:4000'
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://lottery:lottery123@db:5432/lottery_db
+      REDIS_URL: redis://redis:6379
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      ACCESS_TTL_MIN: 15
+      REFRESH_TTL_DAYS: 30
+      TZ: Asia/Yangon
+      DRAW_WINDOW_MORNING_START: 09:00
+      DRAW_WINDOW_MORNING_END: 12:30
+      DRAW_WINDOW_AFTERNOON_START: 14:00
+      DRAW_WINDOW_AFTERNOON_END: 16:30
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:19006}
+    healthcheck:
+      test: ['CMD', 'wget', '--spider', '-q', 'http://localhost:4000/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    volumes:
+      - ./logs:/app/logs
+
+volumes:
+  postgres-data:
+  redis-data:

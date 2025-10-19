@@ -1,0 +1,737 @@
+{
+  "info": {
+    "name": "2D Lottery API",
+    "_postman_id": "d2d8f2a2-0000-4000-8000-2d-lottery-api",
+    "description": "Postman collection for the 2D Lottery backend. Use {{baseUrl}} to target your server. Login/Register requests capture {{accessToken}} and {{refreshToken}} for authenticated endpoints and refresh/logout.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": { "type": "noauth" },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "try {",
+          "  const t = pm.environment.get('accessToken') || pm.collectionVariables.get('accessToken');",
+          "  if (t) { pm.request.headers.upsert({ key: 'Cookie', value: 'token=' + t }); }",
+          "} catch(e) {}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "betBatchId", "value": "" },
+    { "key": "betCursor", "value": "" },
+    { "key": "drawBefore", "value": "" },
+    { "key": "walletTxId", "value": "" },
+    { "key": "walletCursor", "value": "" },
+    { "key": "walletPendingCursor", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "POST /auth/register",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"name\": \"New User\",\n  \"password\": \"User123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {}; try { json = pm.response.json(); } catch(e) {}",
+                  "const d = json.data || json;",
+                  "if (d.accessToken) pm.environment.set('accessToken', d.accessToken);",
+                  "try { if (d.accessToken) pm.collectionVariables.set('accessToken', d.accessToken); } catch(e) {}",
+                  "try { if (d.accessToken) { const base = pm.environment.get('baseUrl'); if (base) pm.cookies.jar().set(base, 'token', d.accessToken, function(){}); } } catch(e) {}",
+                  "if (d.user && d.user.id) pm.environment.set('userId', d.user.id);",
+                  "const rt = d.refreshToken || pm.cookies.get('refreshToken') || (pm.response.headers.get('Set-Cookie') || '').match(/refreshToken=([^;]+)/)?.[1];",
+                  "if (rt) pm.environment.set('refreshToken', rt);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/login",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@lottery.mm\",\n  \"password\": \"User123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {}; try { json = pm.response.json(); } catch(e) {}",
+                  "const d = json.data || json;",
+                  "if (d.accessToken) pm.environment.set('accessToken', d.accessToken);",
+                  "try { if (d.accessToken) pm.collectionVariables.set('accessToken', d.accessToken); } catch(e) {}",
+                  "try { if (d.accessToken) { const base = pm.environment.get('baseUrl'); if (base) pm.cookies.jar().set(base, 'token', d.accessToken, function(){}); } } catch(e) {}",
+                  "if (d.user && d.user.id) pm.environment.set('userId', d.user.id);",
+                  "const rt = d.refreshToken || pm.cookies.get('refreshToken') || (pm.response.headers.get('Set-Cookie') || '').match(/refreshToken=([^;]+)/)?.[1];",
+                  "if (rt) pm.environment.set('refreshToken', rt);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/login (Admin)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@lottery.mm\",\n  \"password\": \"Admin123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {}; try { json = pm.response.json(); } catch(e) {}",
+                  "const d = json.data || json;",
+                  "if (d.accessToken) pm.environment.set('accessToken', d.accessToken);",
+                  "try { if (d.accessToken) pm.collectionVariables.set('accessToken', d.accessToken); } catch(e) {}",
+                  "try { if (d.accessToken) { const base = pm.environment.get('baseUrl'); if (base) pm.cookies.jar().set(base, 'token', d.accessToken, function(){}); } } catch(e) {}",
+                  "if (d.user && d.user.id) pm.environment.set('userId', d.user.id);",
+                  "const rt = d.refreshToken || pm.cookies.get('refreshToken') || (pm.response.headers.get('Set-Cookie') || '').match(/refreshToken=([^;]+)/)?.[1];",
+                  "if (rt) pm.environment.set('refreshToken', rt);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/refresh",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Cookie", "value": "refreshToken={{refreshToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "refresh"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {}; try { json = pm.response.json(); } catch(e) {}",
+                  "const d = json.data || json;",
+                  "if (d.accessToken) pm.environment.set('accessToken', d.accessToken);",
+                  "try { if (d.accessToken) pm.collectionVariables.set('accessToken', d.accessToken); } catch(e) {}",
+                  "try { if (d.accessToken) { const base = pm.environment.get('baseUrl'); if (base) pm.cookies.jar().set(base, 'token', d.accessToken, function(){}); } } catch(e) {}",
+                  "const rt = d.refreshToken || pm.cookies.get('refreshToken') || (pm.response.headers.get('Set-Cookie') || '').match(/refreshToken=([^;]+)/)?.[1];",
+                  "if (rt) pm.environment.set('refreshToken', rt);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Cookie", "value": "refreshToken={{refreshToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "logout"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset('refreshToken');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "GET /users/me",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "me"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /users/me",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Name\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "me"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Draws",
+      "item": [
+        {
+          "name": "GET /draws/today",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/draws/today",
+              "host": ["{{baseUrl}}"],
+              "path": ["draws", "today"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /draws/history",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/draws/history?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["draws", "history"],
+              "query": [
+                { "key": "limit", "value": "10" },
+                { "key": "before", "value": "{{drawBefore}}", "disabled": true }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Bets",
+      "item": [
+        {
+          "name": "POST /bets",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session\": \"MORNING\",\n  \"bets\": [\n    { \"number\": \"07\", \"amount\": 5000 },\n    { \"number\": \"17\", \"amount\": 4000 }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bets",
+              "host": ["{{baseUrl}}"],
+              "path": ["bets"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json; try { json = pm.response.json(); } catch(e) { json = {}; }",
+                  "if (json.id) pm.environment.set('betBatchId', json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /bets (patterns)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session\": \"AFTERNOON\",\n  \"bets\": [\n    { \"type\": \"BOX\", \"value\": \"56\", \"amount\": 1000 },\n    { \"type\": \"EVEN\", \"amount\": 100 },\n    { \"type\": \"HEAD\", \"value\": 4, \"amount\": 200 },\n    { \"type\": \"TAIL\", \"value\": \"7\", \"amount\": 200 },\n    { \"type\": \"DOUBLE\", \"amount\": 100 }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bets",
+              "host": ["{{baseUrl}}"],
+              "path": ["bets"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /bets",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bets?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["bets"],
+              "query": [
+                { "key": "limit", "value": "10" },
+                { "key": "cursor", "value": "{{betCursor}}", "disabled": true }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json; try { json = pm.response.json(); } catch(e) { json = {}; }",
+                  "if (json.nextCursor) pm.environment.set('betCursor', json.nextCursor);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /bets/:id",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bets/{{betBatchId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["bets", "{{betBatchId}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Devices",
+      "item": [
+        {
+          "name": "POST /devices",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"platform\": \"web\",\n  \"pushToken\": \"TEST_PUSH_TOKEN_123456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/devices",
+              "host": ["{{baseUrl}}"],
+              "path": ["devices"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Wallet",
+      "item": [
+        {
+          "name": "GET /wallet/balance",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/wallet/balance",
+              "host": ["{{baseUrl}}"],
+              "path": ["wallet", "balance"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /wallet/deposit/request",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 10000,\n  \"paymentMethod\": \"bank_transfer\",\n  \"bankDetails\": {\n    \"bankName\": \"KBZ Bank\",\n    \"accountNumber\": \"123456789\",\n    \"accountName\": \"John Doe\",\n    \"transactionRef\": \"TXREF123\"\n  },\n  \"receiptUrl\": \"https://example.com/receipt.jpg\",\n  \"notes\": \"Test deposit\",\n  \"telegramChatId\": \"123456789\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/wallet/deposit/request",
+              "host": ["{{baseUrl}}"],
+              "path": ["wallet", "deposit", "request"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {}; try { json = pm.response.json(); } catch(e) {}",
+                  "const d = json.data || json;",
+                  "const dep = d.deposit || d;",
+                  "if (dep.id) pm.environment.set('walletTxId', dep.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /wallet/withdrawal/request",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000,\n  \"paymentMethod\": \"bank_transfer\",\n  \"bankDetails\": {\n    \"bankName\": \"KBZ Bank\",\n    \"accountNumber\": \"123456789\",\n    \"accountName\": \"John Doe\"\n  },\n  \"notes\": \"Test withdraw\",\n  \"telegramChatId\": \"123456789\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/wallet/withdrawal/request",
+              "host": ["{{baseUrl}}"],
+              "path": ["wallet", "withdrawal", "request"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {}; try { json = pm.response.json(); } catch(e) {}",
+                  "const d = json.data || json;",
+                  "const w = d.withdraw || d;",
+                  "if (w.id) pm.environment.set('walletTxId', w.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /wallet/transactions",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/wallet/transactions?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["wallet", "transactions"],
+              "query": [
+                { "key": "limit", "value": "10" },
+                { "key": "cursor", "value": "{{walletCursor}}", "disabled": true }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {}; try { json = pm.response.json(); } catch(e) {}",
+                  "const d = json.data || json;",
+                  "if (d.nextCursor) pm.environment.set('walletCursor', d.nextCursor);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /wallet/transactions/:id",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/wallet/transactions/{{walletTxId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["wallet", "transactions", "{{walletTxId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /wallet/transactions/:id/cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/wallet/transactions/{{walletTxId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["wallet", "transactions", "{{walletTxId}}", "cancel"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "POST /admin/draws/correct",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Cookie", "value": "token={{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2024-10-01\",\n  \"session\": \"MORNING\",\n  \"twoD\": \"07\",\n  \"threeD\": \"777\",\n  \"note\": \"Correction example\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/draws/correct",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "draws", "correct"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Wallet",
+          "item": [
+            {
+              "name": "GET /admin/wallet/stats",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Cookie", "value": "token={{accessToken}}" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/wallet/stats",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "wallet", "stats"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET /admin/wallet/pending",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Cookie", "value": "token={{accessToken}}" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/wallet/pending?limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "wallet", "pending"],
+                  "query": [
+                    { "key": "limit", "value": "10" },
+                    { "key": "cursor", "value": "{{walletPendingCursor}}", "disabled": true }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let json = {}; try { json = pm.response.json(); } catch(e) {}",
+                      "const d = json.data || json;",
+                      "if (Array.isArray(d.items) && d.items.length > 0 && d.items[0].id) pm.environment.set('walletTxId', d.items[0].id);",
+                      "if (d.nextCursor) pm.environment.set('walletPendingCursor', d.nextCursor);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "POST /admin/wallet/transactions/:id/approve",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Cookie", "value": "token={{accessToken}}" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/wallet/transactions/{{walletTxId}}/approve",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "wallet", "transactions", "{{walletTxId}}", "approve"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /admin/wallet/transactions/:id/reject",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Cookie", "value": "token={{accessToken}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Invalid receipt\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/admin/wallet/transactions/{{walletTxId}}/reject",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "wallet", "transactions", "{{walletTxId}}", "reject"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /admin/wallet/adjust",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Cookie", "value": "token={{accessToken}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"amount\": 1000,\n  \"reason\": \"Correction for testing\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/admin/wallet/adjust",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "wallet", "adjust"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET /admin/wallet/users/:userId",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Cookie", "value": "token={{accessToken}}" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/wallet/users/{{userId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "wallet", "users", "{{userId}}"]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
